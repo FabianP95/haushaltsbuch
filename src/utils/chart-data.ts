@@ -34,6 +34,59 @@ export function formatPercent(ratio: number): string {
 }
 
 /**
+ * Calculates the relative change from the previous to the current value, e.g. 100 -> 120 = 0.2.
+ * @param current - Value of the current period
+ * @param previous - Value of the previous period
+ * @returns The change as ratio, or `null` if there is no previous value to compare with
+ */
+export function getPercentChange(current: number, previous: number): number | null {
+    // dividing by 0 makes no sense, so there is no comparable change
+    if (previous === 0) return null;
+    // Math.abs keeps the sign meaningful when the previous value was negative (e.g. a negative balance)
+    return (current - previous) / Math.abs(previous);
+}
+
+/**
+ * Formats a change ratio as German percent with sign, e.g. 0.125 -> "+12,5 %", `null` -> "–".
+ * @param change - Change ratio or `null` if not comparable
+ * @returns The formatted change string
+ */
+export function formatPercentChange(change: number | null | undefined): string {
+    // no comparison possible, show a dash instead of a number
+    if (change === null || change === undefined) return '–';
+    // signDisplay 'exceptZero' adds "+" to positive and "-" to negative values, but none to 0
+    return new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(change);
+}
+
+/**
+ * Adds the change to the previous period to every category total.
+ * @param current - Category totals of the current period
+ * @param previous - Category totals of the previous period
+ * @returns The current totals, each with `change` (`null` if the category had no amount before)
+ */
+export function addCategoryChanges(current: CategoryTotal[], previous: CategoryTotal[]): CategoryTotal[] {
+    // lookup table categoryId -> previous amount for fast access
+    const previousAmounts = new Map(previous.map((entry) => [entry.categoryId, entry.amount]));
+    return current.map((entry) => ({
+        ...entry,
+        change: getPercentChange(entry.amount, previousAmounts.get(entry.categoryId) ?? 0),
+    }));
+}
+
+/**
+ * Counts the nodes of the fullest Sankey column (income side or expense side), used to size the chart.
+ * @param data - Nodes and links prepared by `getMoneyFlow`
+ * @returns The highest number of nodes in one column
+ */
+export function getMaxNodesPerColumn(data: MoneyFlowData): number {
+    // links into the budget come from the left column, links out of it go to the right column
+    const budgetIndex = data.nodes.findIndex((node) => node.name === BUDGET_NODE_NAME);
+    const leftCount = data.links.filter((link) => link.target === budgetIndex).length;
+    const rightCount = data.links.filter((link) => link.source === budgetIndex).length;
+    return Math.max(leftCount, rightCount, 1);
+}
+
+/**
  * Sums income and expenses per month of the given year. Months without bookings stay at 0.
  * @param transactions - Transactions to sum (bookings of other years are ignored)
  * @param year - Year whose 12 months are built

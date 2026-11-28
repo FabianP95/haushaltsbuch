@@ -8,6 +8,13 @@
 }
 
 
+// thin line between a bar and its label
+.connector {
+  stroke: $text-secondary;
+  stroke-width: 1;
+}
+
+
 .nodeValue {
   font-family: $font-number;
   font-weight: normal;

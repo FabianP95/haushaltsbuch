@@ -57,7 +57,8 @@
 .legendButton {
   @include no-style-btn;
   display: grid;
-  grid-template-columns: auto 1fr auto 4rem;
+  // color dot, name, amount, share, change to previous period
+  grid-template-columns: auto 1fr auto 4rem 4.5rem;
   align-items: center;
   gap: $space-sm;
   width: 100%;
@@ -96,6 +97,28 @@
 }
 
 
+// change to the previous period, smaller than the amount
+.legendChange {
+  font-family: $font-number;
+  font-size: $text-size-sm;
+  font-weight: 500;
+  text-align: right;
+}
+
+// same colors as the change line in the header
+.changePositive {
+  color: $success;
+}
+
+.changeNegative {
+  color: $failed;
+}
+
+.changeNeutral {
+  color: $text-secondary;
+}
+
+
 .legendButton {
   // finger-friendly rows, a tap on the legend filters the list
   @include touch {
@@ -106,6 +129,6 @@
 .legendButton {
   // narrower percent column so the category name keeps room on phones
   @include mobile {
-    grid-template-columns: auto 1fr auto 3rem;
+    grid-template-columns: auto 1fr auto 3rem 3.5rem;
   }
 }

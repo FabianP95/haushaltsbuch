@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { CategoryLegendProps, CategoryPieChartProps } from '@/app/interfaces/interfaces';
 import { formatCurrency } from '@/utils/currency';
-import { formatPercent } from '@/utils/chart-data';
+import { formatPercent, formatPercentChange } from '@/utils/chart-data';
 import { UNCATEGORIZED } from '@/utils/category';
 import styles from './category-pie-chart.module.scss';
 
@@ -15,6 +15,16 @@ const CHART_HEIGHT = 280;
  * @returns `true` if the category can be selected in the filter
  */
 const isSelectable = (categoryId: string) => categoryId !== UNCATEGORIZED.id;
+
+/**
+ * Picks the color class for a change: green for plus, red for minus, grey for 0 or not comparable.
+ * @param change - Change ratio, `null` or `undefined`
+ * @returns The CSS module class name
+ */
+function getChangeClass(change: number | null | undefined): string {
+    if (change === null || change === undefined || change === 0) return styles.changeNeutral;
+    return change > 0 ? styles.changePositive : styles.changeNegative;
+}
 
 /**
  * Legend next to the donut: one button per category with color, name, amount and share.
@@ -31,12 +41,16 @@ function CategoryLegend({ data, onSelectCategory }: CategoryLegendProps) {
                         className={styles.legendButton}
                         disabled={!isSelectable(entry.categoryId)}
                         onClick={() => onSelectCategory(entry.categoryId)}
-                        aria-label={`${entry.name}: ${formatCurrency(entry.amount)}, ${formatPercent(entry.ratio)} – Buchungen anzeigen`}
+                        aria-label={`${entry.name}: ${formatCurrency(entry.amount)}, ${formatPercent(entry.ratio)}, Veränderung ${formatPercentChange(entry.change)} – Buchungen anzeigen`}
                     >
                         <span className={styles.legendColor} style={{ backgroundColor: entry.color }} />
                         <span className={styles.legendName}>{entry.name}</span>
                         <span className={styles.legendAmount}>{formatCurrency(entry.amount)}</span>
                         <span className={styles.legendPercent}>{formatPercent(entry.ratio)}</span>
+                        {/* change to the previous month/year, colored like in the header */}
+                        <span className={`${styles.legendChange} ${getChangeClass(entry.change)}`}>
+                            {formatPercentChange(entry.change)}
+                        </span>
                     </button>
                 </li>
             ))}
@@ -80,7 +94,7 @@ export default function CategoryPieChart({ data, total, onSelectCategory }: Cate
                         />
                         <Tooltip
                             formatter={(value, name, item) => [
-                                `${formatCurrency(Number(value))} (${formatPercent(item.payload.ratio)})`,
+                                `${formatCurrency(Number(value))} (${formatPercent(item.payload.ratio)}, ${formatPercentChange(item.payload.change)})`,
                                 name,
                             ]}
                         />

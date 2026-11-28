@@ -7,7 +7,8 @@ import styles from './page.module.scss'
 import { getAllData, createTransaction, updateTransaction, deleteTransaction, createCategory, updateCategory, deleteCategory } from './data/data';
 import { Category, FinanceSummary, FormPreset, MainView, NewCategory, NewTransaction, SelectedPeriod, Transaction } from './interfaces/interfaces';
 import { Data } from './interfaces/interfaces';
-import { filterTransactions, getAvailableYears } from '@/utils/date-filter';
+import { filterTransactions, getAvailableYears, getPreviousPeriod } from '@/utils/date-filter';
+import { getPercentChange } from '@/utils/chart-data';
 
 // same width as $bp-tablet-landscape in _variables.scss, below it the side panels become drawers
 const DRAWER_MEDIA_QUERY = '(max-width: 1200px)';
@@ -18,6 +19,28 @@ const DRAWER_MEDIA_QUERY = '(max-width: 1200px)';
  */
 function isDrawerLayout(): boolean {
   return typeof window !== 'undefined' && window.matchMedia(DRAWER_MEDIA_QUERY).matches;
+}
+
+/**
+ * Sums count, expenses, income and balance of the given transactions.
+ * @param transactions - Already filtered transactions
+ * @returns The finance summary for the header
+ */
+function buildSummary(transactions: Transaction[]): FinanceSummary {
+  const totalExpenseSum = transactions
+    .filter((t) => t.type === 'Ausgabe')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalIncomeSum = transactions
+    .filter((t) => t.type === 'Einnahme')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  return {
+    totalTransactions: transactions.length,
+    totalExpenseSum,
+    totalIncomeSum,
+    currentBalance: totalIncomeSum - totalExpenseSum
+  };
 }
 
 import ExpenseOverview from "./components/overview/expense-overview";
@@ -264,22 +287,13 @@ export default function Home() {
   );
 
 
-  const summary = useMemo<FinanceSummary>(() => {
-    const totalExpenseSum = filteredTransactions
-      .filter((t) => t.type === 'Ausgabe')
-      .reduce((sum, t) => sum + t.amount, 0);
+  const summary = useMemo(() => buildSummary(filteredTransactions), [filteredTransactions]);
 
-    const totalIncomeSum = filteredTransactions
-      .filter((t) => t.type === 'Einnahme')
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    return {
-      totalTransactions: filteredTransactions.length,
-      totalExpenseSum,
-      totalIncomeSum,
-      currentBalance: totalIncomeSum - totalExpenseSum
-    };
-  }, [filteredTransactions]);
+  // same filters, but for the previous month/year, so the header can show the change
+  const previousSummary = useMemo(
+    () => buildSummary(filterTransactions(data?.transactions ?? [], getPreviousPeriod(selectedPeriod), selectedCategoryId)),
+    [data, selectedPeriod, selectedCategoryId]
+  );
 
 
   if (loadError) {
@@ -309,6 +323,9 @@ export default function Home() {
           totalExpenseSum={summary.totalExpenseSum}
           totalIncomeSum={summary.totalIncomeSum}
           currentBalance={summary.currentBalance}
+          balanceChange={getPercentChange(summary.currentBalance, previousSummary.currentBalance)}
+          incomeChange={getPercentChange(summary.totalIncomeSum, previousSummary.totalIncomeSum)}
+          expenseChange={getPercentChange(summary.totalExpenseSum, previousSummary.totalExpenseSum)}
           activeView={activeView}
           onSelectView={setActiveView} />
 

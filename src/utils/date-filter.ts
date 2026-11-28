@@ -52,6 +52,19 @@ export function getPeriodLabel(period: SelectedPeriod): string {
 }
 
 /**
+ * Returns the period right before the given one: the previous month, or the previous year for a year view.
+ * @param period - Selected year and month (`month: null` means the whole year)
+ * @returns The previous period, January rolls back to December of the previous year
+ */
+export function getPreviousPeriod(period: SelectedPeriod): SelectedPeriod {
+    // year view compares with the whole previous year
+    if (period.month === null) return { year: period.year - 1, month: null };
+    // January has no previous month in the same year, so jump to December of last year
+    if (period.month === 1) return { year: period.year - 1, month: MONTHS_PER_YEAR };
+    return { year: period.year, month: period.month - 1 };
+}
+
+/**
  * Builds the 12 month options (value 1-12) for the sidebar.
  * @returns One option per month with its number and German label
  */

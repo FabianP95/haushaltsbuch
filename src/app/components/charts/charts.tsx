@@ -1,8 +1,8 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { ChartCardProps, ChartSwitcherProps, ChartType, ChartTypeOption, ChartsProps } from '@/app/interfaces/interfaces';
-import { filterTransactions, getPeriodLabel } from '@/utils/date-filter';
-import { getCategoryTotals, getMoneyFlow, getMonthlyTotals } from '@/utils/chart-data';
+import { filterTransactions, getPeriodLabel, getPreviousPeriod } from '@/utils/date-filter';
+import { addCategoryChanges, getCategoryTotals, getMoneyFlow, getMonthlyTotals } from '@/utils/chart-data';
 import MonthlyBarChart from './monthly-bar-chart/monthly-bar-chart';
 import CategoryPieChart from './category-pie-chart/category-pie-chart';
 import MoneyFlowSankey from './money-flow-sankey/money-flow-sankey';
@@ -85,12 +85,31 @@ export default function Charts({
         [yearTransactions, selectedPeriod.year]
     );
 
+    // bookings of the previous month/year, used to show the change per category
+    const previousPeriodTransactions = useMemo(
+        () => filterTransactions(transactions, getPreviousPeriod(selectedPeriod), selectedCategoryId),
+        [transactions, selectedPeriod, selectedCategoryId]
+    );
+
     const expenseTotals = useMemo(
-        () => getCategoryTotals(periodTransactions, categories, 'Ausgabe'),
-        [periodTransactions, categories]
+        () => addCategoryChanges(
+            getCategoryTotals(periodTransactions, categories, 'Ausgabe'),
+            getCategoryTotals(previousPeriodTransactions, categories, 'Ausgabe')
+        ),
+        [periodTransactions, previousPeriodTransactions, categories]
+    );
+
+    // same breakdown as for expenses, but for the income categories
+    const incomeTotals = useMemo(
+        () => addCategoryChanges(
+            getCategoryTotals(periodTransactions, categories, 'Einnahme'),
+            getCategoryTotals(previousPeriodTransactions, categories, 'Einnahme')
+        ),
+        [periodTransactions, previousPeriodTransactions, categories]
     );
 
     const expenseSum = expenseTotals.reduce((sum, t) => sum + t.amount, 0);
+    const incomeSum = incomeTotals.reduce((sum, t) => sum + t.amount, 0);
 
     const moneyFlow = useMemo(
         () => getMoneyFlow(periodTransactions, categories),
@@ -114,13 +133,24 @@ export default function Charts({
             )}
 
             {activeChart === 'pie' && (
-                <ChartCard
-                    title={`Ausgaben nach Kategorie – ${periodLabel}`}
-                    isEmpty={expenseTotals.length === 0}
-                    emptyMessage="Keine Ausgaben im gewählten Zeitraum vorhanden."
-                >
-                    <CategoryPieChart data={expenseTotals} total={expenseSum} onSelectCategory={onSelectCategory} />
-                </ChartCard>
+                <>
+                    <ChartCard
+                        title={`Ausgaben nach Kategorie – ${periodLabel}`}
+                        isEmpty={expenseTotals.length === 0}
+                        emptyMessage="Keine Ausgaben im gewählten Zeitraum vorhanden."
+                    >
+                        <CategoryPieChart data={expenseTotals} total={expenseSum} onSelectCategory={onSelectCategory} />
+                    </ChartCard>
+
+                    {/* second donut with the income categories, shown right below the expenses */}
+                    <ChartCard
+                        title={`Einnahmen nach Kategorie – ${periodLabel}`}
+                        isEmpty={incomeTotals.length === 0}
+                        emptyMessage="Keine Einnahmen im gewählten Zeitraum vorhanden."
+                    >
+                        <CategoryPieChart data={incomeTotals} total={incomeSum} onSelectCategory={onSelectCategory} />
+                    </ChartCard>
+                </>
             )}
 
             {activeChart === 'sankey' && (

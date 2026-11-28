@@ -18,6 +18,9 @@ export default function Navbar({
   totalExpenseSum,
   totalIncomeSum,
   currentBalance,
+  balanceChange,
+  incomeChange,
+  expenseChange,
   activeView,
   onSelectView
 }: NavbarProps) {
@@ -29,7 +32,10 @@ export default function Navbar({
         totalTransactions={totalTransactions}
         totalExpenseSum={totalExpenseSum}
         totalIncomeSum={totalIncomeSum}
-        currentBalance={currentBalance} 
+        currentBalance={currentBalance}
+        balanceChange={balanceChange}
+        incomeChange={incomeChange}
+        expenseChange={expenseChange}
       />
       <div className={styles.viewButtons}>
         {MAIN_VIEW_OPTIONS.map((option) => (

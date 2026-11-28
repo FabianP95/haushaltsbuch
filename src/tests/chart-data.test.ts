@@ -5,6 +5,10 @@ import {
   DEFICIT_NODE_NAME,
   SURPLUS_NODE_NAME,
   formatPercent,
+  formatPercentChange,
+  getPercentChange,
+  addCategoryChanges,
+  getMaxNodesPerColumn,
   getCategoryTotals,
   getMoneyFlow,
   getMonthlyTotals,
@@ -174,5 +178,70 @@ describe('getMoneyFlow', () => {
 
     const { incoming, outgoing } = getBudgetFlows(flow);
     expect(roundCents(incoming)).toBe(roundCents(outgoing));
+  });
+});
+
+describe('getPercentChange', () => {
+  it('returns a positive ratio for an increase', () => {
+    expect(getPercentChange(120, 100)).toBeCloseTo(0.2);
+  });
+
+  it('returns a negative ratio for a decrease', () => {
+    expect(getPercentChange(75, 100)).toBeCloseTo(-0.25);
+  });
+
+  it('returns null when there is no previous value', () => {
+    expect(getPercentChange(50, 0)).toBeNull();
+  });
+
+  it('keeps the sign meaningful for a negative previous value', () => {
+    // balance improved from -100 to -50, so the change is positive
+    expect(getPercentChange(-50, -100)).toBeCloseTo(0.5);
+  });
+});
+
+describe('formatPercentChange', () => {
+  it('adds a plus sign to positive changes', () => {
+    expect(formatPercentChange(0.125)).toMatch(/^\+12,5\s%$/);
+  });
+
+  it('adds a minus sign to negative changes', () => {
+    expect(formatPercentChange(-0.03)).toMatch(/^[-−]3\s%$/);
+  });
+
+  it('shows a dash when the change is not comparable', () => {
+    expect(formatPercentChange(null)).toBe('–');
+  });
+});
+
+describe('addCategoryChanges', () => {
+  const base = { name: 'Test', color: '#000', ratio: 1 };
+
+  it('adds the change for categories that exist in both periods and null for new ones', () => {
+    const result = addCategoryChanges(
+      [{ ...base, categoryId: 'a', amount: 150 }, { ...base, categoryId: 'b', amount: 20 }],
+      [{ ...base, categoryId: 'a', amount: 100 }]
+    );
+    expect(result[0].change).toBeCloseTo(0.5);
+    expect(result[1].change).toBeNull();
+  });
+});
+
+describe('getMaxNodesPerColumn', () => {
+  it('counts the nodes of the fuller side of the budget', () => {
+    const flow: MoneyFlowData = {
+      nodes: [
+        { name: BUDGET_NODE_NAME, color: '' },
+        { name: 'Gehalt', color: '' },
+        { name: 'Miete', color: '' },
+        { name: 'Essen', color: '' },
+      ],
+      links: [
+        { source: 1, target: 0, value: 100 },
+        { source: 0, target: 2, value: 60 },
+        { source: 0, target: 3, value: 40 },
+      ],
+    };
+    expect(getMaxNodesPerColumn(flow)).toBe(2);
   });
 });

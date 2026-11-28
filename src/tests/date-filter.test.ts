@@ -8,6 +8,7 @@ import {
   isInPeriod,
   filterTransactions,
   MONTHS_PER_YEAR,
+  getPreviousPeriod,
 } from '../utils/date-filter';
 
 
@@ -218,3 +219,17 @@ describe('filterTransactions', () => {
 });
 
 
+
+describe('getPreviousPeriod', () => {
+  it('returns the previous month of the same year', () => {
+    expect(getPreviousPeriod({ year: 2026, month: 5 })).toStrictEqual({ year: 2026, month: 4 });
+  });
+
+  it('rolls January back to December of the previous year', () => {
+    expect(getPreviousPeriod({ year: 2026, month: 1 })).toStrictEqual({ year: 2025, month: 12 });
+  });
+
+  it('returns the previous year for a year view', () => {
+    expect(getPreviousPeriod({ year: 2026, month: null })).toStrictEqual({ year: 2025, month: null });
+  });
+});

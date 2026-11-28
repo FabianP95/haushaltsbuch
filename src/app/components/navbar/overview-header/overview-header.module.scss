@@ -94,6 +94,34 @@
     color: $failed;
 }
 
+// small line below the key figure with the change to the previous period
+.change {
+    margin-top: 2px;
+    font-size: $text-size-sm;
+    color: $text-secondary;
+}
+
+// the percent value itself, colored by its sign
+.changePositive,
+.changeNegative,
+.changeNeutral {
+    font-family: $font-number;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+.changePositive {
+    color: $success;
+}
+
+.changeNegative {
+    color: $failed;
+}
+
+.changeNeutral {
+    color: $text-secondary;
+}
+
 
 .header {
     // tighter spacing so more key figure cards fit in one row on tablets

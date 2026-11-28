@@ -211,6 +211,10 @@ export interface MainViewOption {
 
 
 export interface NavbarProps extends FinanceSummary {
+    // changes to the previous month/year, `null` if not comparable
+    balanceChange: number | null;
+    incomeChange: number | null;
+    expenseChange: number | null;
     activeView: MainView;
     onSelectView: (view: MainView) => void;
 }
@@ -245,6 +249,8 @@ export interface CategoryTotal {
     color: string;
     amount: number;
     ratio: number;
+    // change to the previous period, `null` if the category had no amount there
+    change?: number | null;
 }
 
 
