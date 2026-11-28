@@ -65,6 +65,32 @@ export function getPreviousPeriod(period: SelectedPeriod): SelectedPeriod {
 }
 
 /**
+ * Describes what the percent changes compare with: the monthly average of the year or the previous year.
+ * @param period - Selected year and month (`month: null` means the whole year)
+ * @returns A short German label, e.g. "ggü. Monatsdurchschnitt 2026" or "ggü. Vorjahr 2025"
+ */
+export function getComparisonLabel(period: SelectedPeriod): string {
+    // the year view is compared with the whole previous year, a month with the average month of its year
+    return period.month === null ? `ggü. Vorjahr ${period.year - 1}` : `ggü. Monatsdurchschnitt ${period.year}`;
+}
+
+/**
+ * Counts the months of a year that have at least one booking, used as divisor for the monthly average.
+ * @param transactions - Transactions to scan (bookings of other years are ignored)
+ * @param year - Year whose months are counted
+ * @returns Number of distinct months (0-12) with bookings
+ */
+export function countMonthsWithBookings(transactions: Transaction[], year: number): number {
+    // a Set keeps every month only once, no matter how many bookings it has
+    const months = new Set<number>();
+    transactions.forEach((t) => {
+        const { year: transactionYear, month } = getYearAndMonth(t.date);
+        if (transactionYear === year) months.add(month);
+    });
+    return months.size;
+}
+
+/**
  * Builds the 12 month options (value 1-12) for the sidebar.
  * @returns One option per month with its number and German label
  */

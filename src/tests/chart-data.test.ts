@@ -13,6 +13,9 @@ import {
   getMoneyFlow,
   getMonthlyTotals,
   roundCents,
+  averageAmount,
+  scaleCategoryTotals,
+  getYearAverages,
 } from '../utils/chart-data';
 import { UNCATEGORIZED } from '../utils/category';
 
@@ -243,5 +246,40 @@ describe('getMaxNodesPerColumn', () => {
       ],
     };
     expect(getMaxNodesPerColumn(flow)).toBe(2);
+  });
+});
+
+
+describe('averageAmount', () => {
+  it('divides the total by the number of months, rounded to cents', () => {
+    expect(averageAmount(100, 3)).toBe(33.33);
+  });
+
+  it('returns 0 when there are no months', () => {
+    expect(averageAmount(100, 0)).toBe(0);
+  });
+});
+
+
+describe('scaleCategoryTotals', () => {
+  it('divides every amount and keeps the ratio', () => {
+    const totals = [{ categoryId: 'food', name: 'Lebensmittel', color: '#3B6D11', amount: 300, ratio: 0.75 }];
+    expect(scaleCategoryTotals(totals, 3)).toEqual([{ ...totals[0], amount: 100 }]);
+  });
+});
+
+
+describe('getYearAverages', () => {
+  it('averages income and expenses over the months with bookings', () => {
+    const transactions = [
+      makeTransaction({ type: 'Einnahme', amount: 3000, date: '2026-01-15' }),
+      makeTransaction({ type: 'Einnahme', amount: 1000, date: '2026-02-15' }),
+      makeTransaction({ type: 'Ausgabe', amount: 500, date: '2026-02-20' }),
+    ];
+    expect(getYearAverages(getMonthlyTotals(transactions, 2026), 2)).toEqual({ income: 2000, expense: 250 });
+  });
+
+  it('returns 0 for both without months', () => {
+    expect(getYearAverages(getMonthlyTotals([], 2026), 0)).toEqual({ income: 0, expense: 0 });
   });
 });

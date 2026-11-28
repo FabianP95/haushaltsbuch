@@ -7,8 +7,8 @@ import styles from './page.module.scss'
 import { getAllData, createTransaction, updateTransaction, deleteTransaction, createCategory, updateCategory, deleteCategory } from './data/data';
 import { Category, FinanceSummary, FormPreset, MainView, NewCategory, NewTransaction, SelectedPeriod, Transaction } from './interfaces/interfaces';
 import { Data } from './interfaces/interfaces';
-import { filterTransactions, getAvailableYears, getPreviousPeriod } from '@/utils/date-filter';
-import { getPercentChange } from '@/utils/chart-data';
+import { countMonthsWithBookings, filterTransactions, getAvailableYears, getComparisonLabel, getPreviousPeriod } from '@/utils/date-filter';
+import { averageAmount, getPercentChange } from '@/utils/chart-data';
 
 // same width as $bp-tablet-landscape in _variables.scss, below it the side panels become drawers
 const DRAWER_MEDIA_QUERY = '(max-width: 1200px)';
@@ -289,11 +289,22 @@ export default function Home() {
 
   const summary = useMemo(() => buildSummary(filteredTransactions), [filteredTransactions]);
 
-  // same filters, but for the previous month/year, so the header can show the change
-  const previousSummary = useMemo(
-    () => buildSummary(filterTransactions(data?.transactions ?? [], getPreviousPeriod(selectedPeriod), selectedCategoryId)),
-    [data, selectedPeriod, selectedCategoryId]
-  );
+  // comparison base for the header: the whole previous year in the year view, otherwise the average month of the year
+  const comparisonSummary = useMemo(() => {
+    const allTransactions = data?.transactions ?? [];
+    if (selectedPeriod.month === null) {
+      return buildSummary(filterTransactions(allTransactions, getPreviousPeriod(selectedPeriod), selectedCategoryId));
+    }
+    // year sums with the same category filter, divided by the months that have any booking
+    const yearSummary = buildSummary(filterTransactions(allTransactions, { year: selectedPeriod.year, month: null }, selectedCategoryId));
+    const monthCount = countMonthsWithBookings(allTransactions, selectedPeriod.year);
+    return {
+      ...yearSummary,
+      totalIncomeSum: averageAmount(yearSummary.totalIncomeSum, monthCount),
+      totalExpenseSum: averageAmount(yearSummary.totalExpenseSum, monthCount),
+      currentBalance: averageAmount(yearSummary.currentBalance, monthCount),
+    };
+  }, [data, selectedPeriod, selectedCategoryId]);
 
 
   if (loadError) {
@@ -323,9 +334,10 @@ export default function Home() {
           totalExpenseSum={summary.totalExpenseSum}
           totalIncomeSum={summary.totalIncomeSum}
           currentBalance={summary.currentBalance}
-          balanceChange={getPercentChange(summary.currentBalance, previousSummary.currentBalance)}
-          incomeChange={getPercentChange(summary.totalIncomeSum, previousSummary.totalIncomeSum)}
-          expenseChange={getPercentChange(summary.totalExpenseSum, previousSummary.totalExpenseSum)}
+          balanceChange={getPercentChange(summary.currentBalance, comparisonSummary.currentBalance)}
+          incomeChange={getPercentChange(summary.totalIncomeSum, comparisonSummary.totalIncomeSum)}
+          expenseChange={getPercentChange(summary.totalExpenseSum, comparisonSummary.totalExpenseSum)}
+          comparisonLabel={getComparisonLabel(selectedPeriod)}
           activeView={activeView}
           onSelectView={setActiveView} />
 

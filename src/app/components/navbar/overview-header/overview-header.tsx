@@ -13,20 +13,23 @@ function getChangeClass(change: number | null): string {
 }
 
 /**
- * Small line below a key figure with the percent change to the previous period.
- * @param props - The change to show
+ * Small line below a key figure with the percent change to the comparison base.
+ * @param props - The change to show and what it is compared with
  * @returns The change line
  */
-function ChangeLine({ change }: { change: number | null }) {
+function ChangeLine({ change, comparisonLabel }: { change: number | null; comparisonLabel: string }) {
     return (
-        <span className={`${styles.change} ${getChangeClass(change)}`}>{formatPercentChange(change)}</span>
+        // title shows the comparison base as hover hint, e.g. "ggü. Monatsdurchschnitt 2026"
+        <span className={`${styles.change} ${getChangeClass(change)}`} title={comparisonLabel}>
+            {formatPercentChange(change)}
+        </span>
     );
 }
 
 /**
  * Header showing the number of transactions and the balance, income and expense totals
- * with their change to the previous month or year.
- * @param props - Transaction count, the summed amounts and their changes
+ * with their change to the monthly year average (month view) or the previous year (year view).
+ * @param props - Transaction count, the summed amounts, their changes and the comparison label
  * @returns The overview header
  */
 export function OverviewHeader({
@@ -36,7 +39,8 @@ export function OverviewHeader({
     currentBalance,
     balanceChange,
     incomeChange,
-    expenseChange, }:
+    expenseChange,
+    comparisonLabel, }:
     {
         totalTransactions: number;
         totalExpenseSum: number;
@@ -45,6 +49,7 @@ export function OverviewHeader({
         balanceChange: number | null;
         incomeChange: number | null;
         expenseChange: number | null;
+        comparisonLabel: string;
     }) {
 
     return (
@@ -63,17 +68,17 @@ export function OverviewHeader({
                 >
                     {formatCurrency(currentBalance)}
                 </span>
-                <ChangeLine change={balanceChange} />
+                <ChangeLine change={balanceChange} comparisonLabel={comparisonLabel} />
             </div>
             <div className={`${styles.totalBadge} ${styles.incomeContainer}`}>
                 <span className={styles.totalLabelIncome}>Einnahmen</span>
                 <span className={styles.totalAmountIncome}>{formatCurrency(totalIncomeSum)}</span>
-                <ChangeLine change={incomeChange} />
+                <ChangeLine change={incomeChange} comparisonLabel={comparisonLabel} />
             </div>
             <div className={`${styles.totalBadge} ${styles.expenseContainer}`}>
                 <span className={styles.totalLabelExpense}>Ausgaben</span>
                 <span className={styles.totalAmountExpense}>{formatCurrency(totalExpenseSum)}</span>
-                <ChangeLine change={expenseChange} />
+                <ChangeLine change={expenseChange} comparisonLabel={comparisonLabel} />
             </div>
         </header>);
 }

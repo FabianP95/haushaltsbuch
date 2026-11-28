@@ -1,4 +1,4 @@
-import { Category, CategoryTotal, MoneyFlowData, MoneyFlowNode, MonthlyTotal, Transaction, TransactionType } from '@/app/interfaces/interfaces';
+import { Category, CategoryTotal, MoneyFlowData, MoneyFlowNode, MonthlyTotal, Transaction, TransactionType, YearAverages } from '@/app/interfaces/interfaces';
 import { MONTHS_PER_YEAR, getShortMonthName, getYearAndMonth } from './date-filter';
 import { UNCATEGORIZED } from './category';
 
@@ -34,10 +34,10 @@ export function formatPercent(ratio: number): string {
 }
 
 /**
- * Calculates the relative change from the previous to the current value, e.g. 100 -> 120 = 0.2.
+ * Calculates the relative change from a comparison value to the current value, e.g. 100 -> 120 = 0.2.
  * @param current - Value of the current period
- * @param previous - Value of the previous period
- * @returns The change as ratio, or `null` if there is no previous value to compare with
+ * @param previous - Comparison value (monthly year average or the previous year)
+ * @returns The change as ratio, or `null` if there is no comparison value
  */
 export function getPercentChange(current: number, previous: number): number | null {
     // dividing by 0 makes no sense, so there is no comparable change
@@ -59,13 +59,48 @@ export function formatPercentChange(change: number | null | undefined): string {
 }
 
 /**
- * Adds the change to the previous period to every category total.
+ * Divides an amount by a number of months to get the monthly average.
+ * @param total - Summed amount
+ * @param monthCount - Number of months the amount is spread over
+ * @returns The average rounded to cents, 0 if there are no months
+ */
+export function averageAmount(total: number, monthCount: number): number {
+    // without months there is no average, 0 makes getPercentChange return `null`
+    if (monthCount === 0) return 0;
+    return roundCents(total / monthCount);
+}
+
+/**
+ * Turns yearly category totals into monthly averages, used as comparison base for a single month.
+ * @param totals - Category totals of the whole year
+ * @param monthCount - Number of months with bookings in that year
+ * @returns The same categories with the averaged amount (ratio stays unchanged)
+ */
+export function scaleCategoryTotals(totals: CategoryTotal[], monthCount: number): CategoryTotal[] {
+    return totals.map((entry) => ({ ...entry, amount: averageAmount(entry.amount, monthCount) }));
+}
+
+/**
+ * Calculates the average monthly income and expenses of a year for the reference lines in the bar chart.
+ * @param monthlyTotals - The 12 monthly totals of the year
+ * @param monthCount - Number of months with bookings in that year
+ * @returns Average income and average expense per month
+ */
+export function getYearAverages(monthlyTotals: MonthlyTotal[], monthCount: number): YearAverages {
+    // sum all 12 months first, empty months add 0
+    const incomeSum = monthlyTotals.reduce((sum, entry) => sum + entry.income, 0);
+    const expenseSum = monthlyTotals.reduce((sum, entry) => sum + entry.expense, 0);
+    return { income: averageAmount(incomeSum, monthCount), expense: averageAmount(expenseSum, monthCount) };
+}
+
+/**
+ * Adds the change to the comparison base (monthly year average or previous year) to every category total.
  * @param current - Category totals of the current period
- * @param previous - Category totals of the previous period
- * @returns The current totals, each with `change` (`null` if the category had no amount before)
+ * @param previous - Category totals to compare with
+ * @returns The current totals, each with `change` (`null` if the category had no comparison amount)
  */
 export function addCategoryChanges(current: CategoryTotal[], previous: CategoryTotal[]): CategoryTotal[] {
-    // lookup table categoryId -> previous amount for fast access
+    // lookup table categoryId -> comparison amount for fast access
     const previousAmounts = new Map(previous.map((entry) => [entry.categoryId, entry.amount]));
     return current.map((entry) => ({
         ...entry,

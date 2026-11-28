@@ -1,8 +1,8 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { ChartCardProps, ChartSwitcherProps, ChartType, ChartTypeOption, ChartsProps } from '@/app/interfaces/interfaces';
-import { filterTransactions, getPeriodLabel, getPreviousPeriod } from '@/utils/date-filter';
-import { addCategoryChanges, getCategoryTotals, getMoneyFlow, getMonthlyTotals } from '@/utils/chart-data';
+import { countMonthsWithBookings, filterTransactions, getComparisonLabel, getPeriodLabel, getPreviousPeriod } from '@/utils/date-filter';
+import { addCategoryChanges, getCategoryTotals, getMoneyFlow, getMonthlyTotals, getYearAverages, scaleCategoryTotals } from '@/utils/chart-data';
 import MonthlyBarChart from './monthly-bar-chart/monthly-bar-chart';
 import CategoryPieChart from './category-pie-chart/category-pie-chart';
 import MoneyFlowSankey from './money-flow-sankey/money-flow-sankey';
@@ -85,27 +85,46 @@ export default function Charts({
         [yearTransactions, selectedPeriod.year]
     );
 
-    // bookings of the previous month/year, used to show the change per category
-    const previousPeriodTransactions = useMemo(
-        () => filterTransactions(transactions, getPreviousPeriod(selectedPeriod), selectedCategoryId),
-        [transactions, selectedPeriod, selectedCategoryId]
+    // months of the year with any booking (all categories), divisor for every monthly average
+    const monthCount = useMemo(
+        () => countMonthsWithBookings(transactions, selectedPeriod.year),
+        [transactions, selectedPeriod.year]
     );
+
+    // average income/expense per month, drawn as reference lines in the bar chart
+    const yearAverages = useMemo(
+        () => getYearAverages(monthlyTotals, monthCount),
+        [monthlyTotals, monthCount]
+    );
+
+    // bookings of the previous year, only needed as comparison base in the year view
+    const previousYearTransactions = useMemo(
+        () => filterTransactions(transactions, getPreviousPeriod({ year: selectedPeriod.year, month: null }), selectedCategoryId),
+        [transactions, selectedPeriod.year, selectedCategoryId]
+    );
+
+    const isYearView = selectedPeriod.month === null;
 
     const expenseTotals = useMemo(
         () => addCategoryChanges(
             getCategoryTotals(periodTransactions, categories, 'Ausgabe'),
-            getCategoryTotals(previousPeriodTransactions, categories, 'Ausgabe')
+            // year view compares with the previous year, a month with the average month of its year
+            isYearView
+                ? getCategoryTotals(previousYearTransactions, categories, 'Ausgabe')
+                : scaleCategoryTotals(getCategoryTotals(yearTransactions, categories, 'Ausgabe'), monthCount)
         ),
-        [periodTransactions, previousPeriodTransactions, categories]
+        [periodTransactions, previousYearTransactions, yearTransactions, categories, isYearView, monthCount]
     );
 
     // same breakdown as for expenses, but for the income categories
     const incomeTotals = useMemo(
         () => addCategoryChanges(
             getCategoryTotals(periodTransactions, categories, 'Einnahme'),
-            getCategoryTotals(previousPeriodTransactions, categories, 'Einnahme')
+            isYearView
+                ? getCategoryTotals(previousYearTransactions, categories, 'Einnahme')
+                : scaleCategoryTotals(getCategoryTotals(yearTransactions, categories, 'Einnahme'), monthCount)
         ),
-        [periodTransactions, previousPeriodTransactions, categories]
+        [periodTransactions, previousYearTransactions, yearTransactions, categories, isYearView, monthCount]
     );
 
     const expenseSum = expenseTotals.reduce((sum, t) => sum + t.amount, 0);
@@ -117,6 +136,8 @@ export default function Charts({
     );
 
     const periodLabel = getPeriodLabel(selectedPeriod);
+    // tells the pie legend what its percent changes compare with
+    const comparisonLabel = getComparisonLabel(selectedPeriod);
 
     return (
         <div className={styles.chartsContainer}>
@@ -128,7 +149,7 @@ export default function Charts({
                     isEmpty={yearTransactions.length === 0}
                     emptyMessage={`Keine Buchungen im Jahr ${selectedPeriod.year} vorhanden.`}
                 >
-                    <MonthlyBarChart data={monthlyTotals} />
+                    <MonthlyBarChart data={monthlyTotals} averages={yearAverages} />
                 </ChartCard>
             )}
 
@@ -139,7 +160,7 @@ export default function Charts({
                         isEmpty={expenseTotals.length === 0}
                         emptyMessage="Keine Ausgaben im gewählten Zeitraum vorhanden."
                     >
-                        <CategoryPieChart data={expenseTotals} total={expenseSum} onSelectCategory={onSelectCategory} />
+                        <CategoryPieChart data={expenseTotals} total={expenseSum} comparisonLabel={comparisonLabel} onSelectCategory={onSelectCategory} />
                     </ChartCard>
 
                     {/* second donut with the income categories, shown right below the expenses */}
@@ -148,7 +169,7 @@ export default function Charts({
                         isEmpty={incomeTotals.length === 0}
                         emptyMessage="Keine Einnahmen im gewählten Zeitraum vorhanden."
                     >
-                        <CategoryPieChart data={incomeTotals} total={incomeSum} onSelectCategory={onSelectCategory} />
+                        <CategoryPieChart data={incomeTotals} total={incomeSum} comparisonLabel={comparisonLabel} onSelectCategory={onSelectCategory} />
                     </ChartCard>
                 </>
             )}

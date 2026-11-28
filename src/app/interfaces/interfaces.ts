@@ -211,10 +211,12 @@ export interface MainViewOption {
 
 
 export interface NavbarProps extends FinanceSummary {
-    // changes to the previous month/year, `null` if not comparable
+    // changes to the monthly year average (month view) or the previous year (year view), `null` if not comparable
     balanceChange: number | null;
     incomeChange: number | null;
     expenseChange: number | null;
+    // readable description of what the changes compare with, e.g. "ggü. Monatsdurchschnitt 2026"
+    comparisonLabel: string;
     activeView: MainView;
     onSelectView: (view: MainView) => void;
 }
@@ -249,7 +251,7 @@ export interface CategoryTotal {
     color: string;
     amount: number;
     ratio: number;
-    // change to the previous period, `null` if the category had no amount there
+    // change to the monthly year average or the previous year, `null` if there is no comparison amount
     change?: number | null;
 }
 
@@ -290,20 +292,31 @@ export interface ChartCardProps {
 }
 
 
+// average income and expenses per month of one year, drawn as reference lines
+export interface YearAverages {
+    income: number;
+    expense: number;
+}
+
+
 export interface MonthlyBarChartProps {
     data: MonthlyTotal[];
+    averages: YearAverages;
 }
 
 
 export interface CategoryPieChartProps {
     data: CategoryTotal[];
     total: number;
+    // what the percent changes compare with, e.g. "ggü. Monatsdurchschnitt 2026"
+    comparisonLabel: string;
     onSelectCategory: (categoryId: string) => void;
 }
 
 
 export interface CategoryLegendProps {
     data: CategoryTotal[];
+    comparisonLabel: string;
     onSelectCategory: (categoryId: string) => void;
 }
 

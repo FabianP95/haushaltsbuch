@@ -21,6 +21,7 @@ export default function Navbar({
   balanceChange,
   incomeChange,
   expenseChange,
+  comparisonLabel,
   activeView,
   onSelectView
 }: NavbarProps) {
@@ -36,6 +37,7 @@ export default function Navbar({
         balanceChange={balanceChange}
         incomeChange={incomeChange}
         expenseChange={expenseChange}
+        comparisonLabel={comparisonLabel}
       />
       <div className={styles.viewButtons}>
         {MAIN_VIEW_OPTIONS.map((option) => (

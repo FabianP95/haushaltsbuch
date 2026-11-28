@@ -9,6 +9,8 @@ import {
   filterTransactions,
   MONTHS_PER_YEAR,
   getPreviousPeriod,
+  countMonthsWithBookings,
+  getComparisonLabel,
 } from '../utils/date-filter';
 
 
@@ -231,5 +233,37 @@ describe('getPreviousPeriod', () => {
 
   it('returns the previous year for a year view', () => {
     expect(getPreviousPeriod({ year: 2026, month: null })).toStrictEqual({ year: 2025, month: null });
+  });
+});
+
+
+describe('countMonthsWithBookings', () => {
+  it('returns 0 without bookings', () => {
+    expect(countMonthsWithBookings([], 2026)).toBe(0);
+  });
+
+  it('counts a month with several bookings only once', () => {
+    const transactions = [makeTransaction({ date: '2026-03-01' }), makeTransaction({ date: '2026-03-20' })];
+    expect(countMonthsWithBookings(transactions, 2026)).toBe(1);
+  });
+
+  it('ignores bookings of other years', () => {
+    const transactions = [
+      makeTransaction({ date: '2026-01-05' }),
+      makeTransaction({ date: '2026-04-05' }),
+      makeTransaction({ date: '2025-06-05' }),
+    ];
+    expect(countMonthsWithBookings(transactions, 2026)).toBe(2);
+  });
+});
+
+
+describe('getComparisonLabel', () => {
+  it('compares a month with the average month of its year', () => {
+    expect(getComparisonLabel({ year: 2026, month: 5 })).toBe('ggü. Monatsdurchschnitt 2026');
+  });
+
+  it('compares the year view with the previous year', () => {
+    expect(getComparisonLabel({ year: 2026, month: null })).toBe('ggü. Vorjahr 2025');
   });
 });

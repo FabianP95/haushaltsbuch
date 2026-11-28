@@ -28,10 +28,10 @@ function getChangeClass(change: number | null | undefined): string {
 
 /**
  * Legend next to the donut: one button per category with color, name, amount and share.
- * @param props - Category totals and the select callback
+ * @param props - Category totals, the comparison label and the select callback
  * @returns The legend list
  */
-function CategoryLegend({ data, onSelectCategory }: CategoryLegendProps) {
+function CategoryLegend({ data, comparisonLabel, onSelectCategory }: CategoryLegendProps) {
     return (
         <ul className={styles.legend}>
             {data.map((entry) => (
@@ -41,14 +41,14 @@ function CategoryLegend({ data, onSelectCategory }: CategoryLegendProps) {
                         className={styles.legendButton}
                         disabled={!isSelectable(entry.categoryId)}
                         onClick={() => onSelectCategory(entry.categoryId)}
-                        aria-label={`${entry.name}: ${formatCurrency(entry.amount)}, ${formatPercent(entry.ratio)}, Veränderung ${formatPercentChange(entry.change)} – Buchungen anzeigen`}
+                        aria-label={`${entry.name}: ${formatCurrency(entry.amount)}, ${formatPercent(entry.ratio)}, ${formatPercentChange(entry.change)} ${comparisonLabel} – Buchungen anzeigen`}
                     >
                         <span className={styles.legendColor} style={{ backgroundColor: entry.color }} />
                         <span className={styles.legendName}>{entry.name}</span>
                         <span className={styles.legendAmount}>{formatCurrency(entry.amount)}</span>
                         <span className={styles.legendPercent}>{formatPercent(entry.ratio)}</span>
-                        {/* change to the previous month/year, colored like in the header */}
-                        <span className={`${styles.legendChange} ${getChangeClass(entry.change)}`}>
+                        {/* change to the monthly year average or the previous year, colored like in the header */}
+                        <span className={`${styles.legendChange} ${getChangeClass(entry.change)}`} title={comparisonLabel}>
                             {formatPercentChange(entry.change)}
                         </span>
                     </button>
@@ -60,10 +60,10 @@ function CategoryLegend({ data, onSelectCategory }: CategoryLegendProps) {
 
 /**
  * Donut chart of the expenses per category; clicking a segment or legend entry sets the category filter.
- * @param props - Expense totals per category, their sum and the select callback
+ * @param props - Totals per category, their sum, the comparison label and the select callback
  * @returns The donut chart with legend
  */
-export default function CategoryPieChart({ data, total, onSelectCategory }: CategoryPieChartProps) {
+export default function CategoryPieChart({ data, total, comparisonLabel, onSelectCategory }: CategoryPieChartProps) {
 
     const pieData = useMemo(() => data.map((entry) => ({ ...entry, fill: entry.color })), [data]);
 
@@ -94,7 +94,7 @@ export default function CategoryPieChart({ data, total, onSelectCategory }: Cate
                         />
                         <Tooltip
                             formatter={(value, name, item) => [
-                                `${formatCurrency(Number(value))} (${formatPercent(item.payload.ratio)}, ${formatPercentChange(item.payload.change)})`,
+                                `${formatCurrency(Number(value))} (${formatPercent(item.payload.ratio)}, ${formatPercentChange(item.payload.change)} ${comparisonLabel})`,
                                 name,
                             ]}
                         />
@@ -107,7 +107,7 @@ export default function CategoryPieChart({ data, total, onSelectCategory }: Cate
                 </div>
             </div>
 
-            <CategoryLegend data={data} onSelectCategory={handleSelect} />
+            <CategoryLegend data={data} comparisonLabel={comparisonLabel} onSelectCategory={handleSelect} />
         </div>
     );
 }
