@@ -42,7 +42,7 @@ haushaltsbuch/
 - `src/app/components/sidebar/`: Zeitraumauswahl nach Jahr und optional Monat.
 - `src/app/components/navbar/`: Kopfbereich mit Kennzahlen und Umschaltung zwischen Listen- und Diagrammansicht.
 - `src/app/components/overview/`: Buchungsübersicht mit Kategoriefilter (`filterbar/`), Suche, Sortierung, Kategoriegruppen inklusive Budgetanzeige (`category-group/`) und einzelnen Buchungen mit Bearbeiten/Löschen (`transaction-item/`).
-- `src/app/components/charts/`: Diagrammansicht mit Säulen-, Kreis-, Sankey- und Liniendiagramm (Recharts).
+- `src/app/components/charts/`: Diagrammansicht mit Säulen-, Kreis- und Sankey-Diagramm (Recharts).
 - `src/app/components/add-entry/`: ein- und ausklappbares Formular zum Anlegen und Bearbeiten von Buchungen inklusive Validierung und Wiederholungsfeldern.
 - `src/app/components/category-manager/`: ein- und ausklappbare Kategorienverwaltung mit Monatsbudget.
 - `src/app/interfaces/interfaces.ts`: gemeinsame Typen für Kategorien, Buchungen, Filter, Diagramme und Props.
@@ -56,11 +56,38 @@ haushaltsbuch/
 - **Persistenz und Synchronisation:** Alle Änderungen werden in der SQLite-Datenbank auf dem PC gespeichert. Alle Geräte im Heimnetz sehen denselben Stand.
 - **Zeitfilter:** Auswahl eines Jahres und optional eines Monats in der Sidebar; Liste, Kennzahlen und Diagramme passen sich an.
 - **Kategoriefilter, Suche und Sortierung:** Buchungen nach Kategorie filtern, nach Beschreibung oder Betrag durchsuchen und nach Datum oder Betrag auf- bzw. absteigend sortieren.
-- **Kennzahlen:** Anzahl der Buchungen, Gesamteinnahmen, Gesamtausgaben und Kontostand für den gewählten Zeitraum.
-- **Diagramme:** Säulendiagramm (Einnahmen und Ausgaben pro Monat), Kreisdiagramm (Ausgaben nach Kategorie, Klick filtert die Liste), Sankey-Diagramm (Geldfluss) und Liniendiagramm (Verlauf nach Kategorie).
+- **Kennzahlen:** Anzahl der Buchungen, Gesamteinnahmen, Gesamtausgaben und Kontostand für den gewählten Zeitraum, jeweils mit prozentualer Abweichung vom Monatsdurchschnitt des Jahres (Monatsansicht) bzw. vom Vorjahr (Jahresansicht).
+- **Diagramme:** Säulendiagramm (Einnahmen und Ausgaben pro Monat mit Durchschnittslinien), Kreisdiagramme (Ausgaben und Einnahmen nach Kategorie, Klick filtert die Liste) und Sankey-Diagramm (Geldfluss).
 - **Kategorien verwalten:** Kategorien anlegen, umbenennen und löschen; beim Löschen werden vorhandene Buchungen in eine gewählte Zielkategorie verschoben.
 - **Budgets:** Monatsbudget pro Kategorie mit Anzeige der Auslastung sowie Warnung bei Annäherung und Überschreitung.
 - **Einklappbare Seitenbereiche:** Buchungsformular und Kategorienverwaltung lassen sich per Klick ein- und ausklappen.
+
+## Neue Funktionen
+
+- **Vergleich mit dem Jahresdurchschnitt:** Ist ein Monat gewählt, zeigen die Prozentwerte unter Kontostand, Einnahmen und Ausgaben die Abweichung vom durchschnittlichen Monat des Jahres statt vom Vormonat. Ist das ganze Jahr gewählt, wird mit dem ganzen Vorjahr verglichen. Der Durchschnitt ist die Jahressumme geteilt durch die Anzahl der Monate mit mindestens einer Buchung. Grün bedeutet mehr, Rot weniger, „–“ heißt, dass kein Vergleich möglich ist. Beim Darüberfahren mit der Maus steht, womit verglichen wird.
+- **Abweichung pro Kategorie im Kreisdiagramm:** Die Legende zeigt für jede Kategorie, wie stark sie vom eigenen Monatsdurchschnitt des Jahres bzw. vom Vorjahr abweicht.
+- **Kreisdiagramm für Einnahmen:** Unter dem Ausgaben-Diagramm folgt ein zweites Kreisdiagramm mit den Einnahmen nach Kategorie.
+- **Durchschnittslinien im Säulendiagramm:** Je eine gestrichelte Linie zeigt die durchschnittlichen monatlichen Einnahmen (grün) und Ausgaben (rot) des Jahres. So ist auf einen Blick erkennbar, welche Monate über- oder unterdurchschnittlich waren.
+
+## Nutzung
+
+1. Im Projektordner die Abhängigkeiten installieren (nur beim ersten Mal oder nach Änderungen an `package.json`):
+   ```bash
+   npm install
+   ```
+2. Den Server starten:
+   ```bash
+   npm run dev
+   ```
+3. Im Browser [http://localhost:3000](http://localhost:3000) öffnen. Der Server läuft, solange das Terminal geöffnet ist; mit `Strg + C` wird er beendet.
+4. In der App:
+   - **Zeitraum wählen:** In der Sidebar links ein Jahr und optional einen Monat auswählen.
+   - **Buchung anlegen:** Im Formular rechts Typ (Einnahme/Ausgabe), Betrag, Kategorie und Datum eintragen und speichern.
+   - **Ansicht wechseln:** Oben zwischen „Buchungen“ (Liste) und „Diagramm“ umschalten. In der Diagrammansicht über die Buttons zwischen Säulen-, Kreis- und Sankey-Diagramm wählen.
+   - **Filtern:** In der Liste nach Kategorie filtern, suchen und sortieren. Ein Klick auf eine Kategorie im Kreisdiagramm springt direkt zu deren Buchungen.
+   - **Kategorien verwalten:** In der Kategorienverwaltung Kategorien anlegen, umbenennen, löschen und ein Monatsbudget setzen.
+
+Für den Zugriff von anderen Geräten im Heimnetz siehe [Nutzung im Heimnetz](#nutzung-im-heimnetz-pc-als-server-ipad-als-client).
 
 ## Entwicklung
 
